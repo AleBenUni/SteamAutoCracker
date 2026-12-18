@@ -47,16 +47,18 @@ jobs:
         shell: pwsh
         run: |
           $stage = Join-Path $env:RUNNER_TEMP "sac_release"
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $stage
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item -Force "steamAutoCracker.exe", "LICENSE", "README.md" -Destination $stage
           Copy-Item -Recurse -Force "sacEmu", "steamlessCli" -Destination $stage
+          Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $stage "steamlessCli\.gitkeep")
           Compress-Archive -Path "$stage\*" -DestinationPath "SteamAutoCracker-windows-x64.zip" -Force
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v6
         with:
           name: SteamAutoCracker-windows-x64
-          path: SteamAutoCracker-windows-x64.zip
+          path: ${{ runner.temp }}/sac_release
 
       - name: Extract release notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
