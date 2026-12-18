@@ -225,3 +225,46 @@ def apply_game_shortcuts(
                         actions.append(f"[!] Could not remove {u['path']}: {exc}")
 
     return actions
+
+
+def auto_sanitize_game_shortcuts(
+    game_dir: str,
+    appid: int = 0,
+    game_name: str = "",
+    preferred_exes: list = None,
+) -> list:
+    """Automatically sanitize existing Steam .url shortcuts (Start Menu / Desktop) into direct .lnk
+    shortcuts, or create a Start Menu .lnk if none exist.
+    """
+    exes = find_game_executables(game_dir, preferred_exes=preferred_exes)
+    if not exes:
+        return ["[!] No game executable found to create/sanitize shortcut."]
+
+    target_exe = exes[0]["abs"]
+    found_urls = find_steam_url_shortcuts(appid) if appid else []
+    shortcut_name = (
+        found_urls[0]["name"]
+        if found_urls
+        else sanitize_shortcut_name(game_name or os.path.basename(os.path.normpath(game_dir)))
+    )
+
+    if found_urls:
+        has_sm = any(u["location"] == "start_menu" for u in found_urls)
+        has_dk = any(u["location"] == "desktop" for u in found_urls)
+        return apply_game_shortcuts(
+            target_exe=target_exe,
+            shortcut_name=shortcut_name,
+            appid=appid,
+            create_start_menu=has_sm,
+            create_desktop=has_dk,
+            remove_steam_urls=True,
+        )
+
+    return apply_game_shortcuts(
+        target_exe=target_exe,
+        shortcut_name=shortcut_name,
+        appid=appid,
+        create_start_menu=True,
+        create_desktop=False,
+        remove_steam_urls=False,
+    )
