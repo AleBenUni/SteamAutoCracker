@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.0.0] - 2026-12-18
+## [3.0.0]
 
 ### Novità principali
 - Nuova UI verticale con tema **Scuro / Chiaro** e lingua **Italiano / Inglese** (`Dark` + `IT` predefiniti).
