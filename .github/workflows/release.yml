@@ -83,7 +83,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
         uses: softprops/action-gh-release@v3
         with:
-          name: SteamAutoCracker GUI ${{ inputs.tag || github.ref_name }}
+          name: SteamAutoCracker ${{ inputs.tag || github.ref_name }}
           tag_name: ${{ inputs.tag || github.ref_name }}
           files: SteamAutoCracker-windows-x64.zip
           body_path: ${{ steps.changelog.outputs.has_notes == 'true' && 'release_notes.md' || '' }}
