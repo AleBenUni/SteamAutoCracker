@@ -43,6 +43,12 @@ jobs:
         shell: pwsh
         run: .\build.ps1
 
+      - name: Fetch Goldberg, SmokeAPI and Steamless for release package
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        shell: pwsh
+        run: |
+          python -c "import sys; sys.path.insert(0, 'src'); from sacLib.emuUpdater import update_component; [update_component(k, '.', log_fn=print) for k in ('goldberg', 'smokeapi', 'steamless')]"
+
       - name: Package release archive
         shell: pwsh
         run: |

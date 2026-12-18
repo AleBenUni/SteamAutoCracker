@@ -23,9 +23,11 @@ error_tkinter.log
 applist.txt
 sac_output_*/
 
-# Third-party binaries (keep config templates tracked, fetch DLLs/EXEs via Updater or Releases)
-sacEmu/**/*.dll
-sacEmu/**/*.exe
+# Third-party binaries (keep ALI213/CreamAPI + config templates tracked; fetch Goldberg/SmokeAPI/Steamless via Updater or CI Release)
+sacEmu/gameGoldberg/**/*.dll
+sacEmu/gameGoldberg/**/*.exe
+sacEmu/dlcSmokeApi/**/*.dll
+sacEmu/dlcSmokeApi/**/*.exe
 sacEmu/**/infos.txt
 steamlessCli/*
 !steamlessCli/.gitkeep
