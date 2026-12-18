@@ -1,6 +1,7 @@
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import threading
@@ -50,6 +51,16 @@ def _find_7z() -> str:
         if candidate and os.path.isfile(candidate):
             return candidate
     return ""
+
+
+def _rmtree_force(path: str):
+    def _on_err(func, p, _exc):
+        try:
+            os.chmod(p, stat.S_IWRITE | stat.S_IREAD)
+            func(p)
+        except OSError:
+            pass
+    shutil.rmtree(path, onerror=_on_err)
 
 
 def _safe_extract_zip(zf: zipfile.ZipFile, dest_dir: str):
@@ -118,9 +129,15 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
     assets = rel["assets"]
 
     if key == "goldberg":
-        seven_z = _find_7z()
-        if not seven_z:
-            raise RuntimeError("7-Zip (7z.exe) not found. Install 7-Zip to extract gbe_fork .7z archives.")
+        try:
+            import py7zr
+        except ImportError:
+            py7zr = None
+
+        seven_z = "" if py7zr is not None else _find_7z()
+        if py7zr is None and not seven_z:
+            raise RuntimeError("Neither py7zr nor 7-Zip (7z.exe) is available to extract .7z archives.")
+
         asset = (
             next((a for a in assets if a["name"] == "emu-win-release-vs26.7z"), None)
             or next((a for a in assets if a["name"] == "emu-win-release-vs22.7z"), None)
@@ -135,15 +152,37 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
             _download_file(asset["browser_download_url"], arch)
 
             ext_dir = os.path.join(tmp, "ext")
-            res = subprocess.run(
-                [seven_z, "x", arch, f"-o{ext_dir}", "-y"],
-                capture_output=True,
-                text=True,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-            )
-            if res.returncode != 0:
-                detail = (res.stderr or res.stdout or "").strip().splitlines()[-1:] or [f"exit {res.returncode}"]
-                raise RuntimeError(f"7z extraction failed (check Defender exclusion): {detail[0]}")
+            os.makedirs(ext_dir, exist_ok=True)
+            if py7zr is not None:
+                ext_real = os.path.realpath(ext_dir)
+                with py7zr.SevenZipFile(arch, mode="r") as szf:
+                    names = szf.getnames()
+                    targets = []
+                    for name in names:
+                        target_p = os.path.realpath(os.path.join(ext_real, name))
+                        if not (target_p == ext_real or target_p.startswith(ext_real + os.sep)):
+                            raise RuntimeError(f"Unsafe 7z path: {name}")
+                        parts = [p.lower() for p in os.path.normpath(name).split(os.sep)]
+                        if "experimental" not in parts or "debug" in parts:
+                            continue
+                        base = parts[-1]
+                        if (base == "steam_api.dll" and "x86" in parts) or (
+                            base == "steam_api64.dll" and ("x64" in parts or "x86_64" in parts)
+                        ):
+                            targets.append(name)
+                    if not targets:
+                        raise RuntimeError("Could not locate experimental x86/x64 DLLs inside .7z archive.")
+                    szf.extract(path=ext_real, targets=targets)
+            else:
+                res = subprocess.run(
+                    [seven_z, "x", arch, f"-o{ext_dir}", "-y", "-r", "steam_api.dll", "steam_api64.dll"],
+                    capture_output=True,
+                    text=True,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                if res.returncode != 0:
+                    detail = (res.stderr or res.stdout or "").strip().splitlines()[-1:] or [f"exit {res.returncode}"]
+                    raise RuntimeError(f"7z extraction failed (check Defender exclusion): {detail[0]}")
 
             found_32 = found_64 = None
             for root_d, _, files in os.walk(ext_dir):
@@ -237,8 +276,11 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
                     if os.path.isdir(src_plugins):
                         dst_plugins = os.path.join(dst_dir, "Plugins")
                         if os.path.isdir(dst_plugins):
-                            shutil.rmtree(dst_plugins)
-                        shutil.copytree(src_plugins, dst_plugins)
+                            try:
+                                _rmtree_force(dst_plugins)
+                            except OSError:
+                                pass
+                        shutil.copytree(src_plugins, dst_plugins, dirs_exist_ok=True)
                     break
             if copied == 0:
                 raise RuntimeError("Could not locate Steamless.CLI.exe inside archive.")

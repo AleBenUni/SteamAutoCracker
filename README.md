@@ -7,7 +7,7 @@ Strumento desktop Windows per automatizzare configurazione, backup/ripristino e 
 - **Libreria Steam locale**: rileva automaticamente i giochi installati leggendo il registro di Windows, `libraryfolders.vdf` e i manifest `appmanifest_*.acf`, con filtro live e navigazione da tastiera.
 - **Ricerca live su Steam Store**: risolve AppID e nome tramite `storesearch` / `appdetails` e recupera i DLC con paginazione automatica.
 - **Updater integrato (`Aggiorna API`)**: scarica e aggiorna direttamente da GitHub le release più recenti di:
-  - **Goldberg (`gbe_fork`)** — archivio `.7z` (richiede 7-Zip installato)
+  - **Goldberg (`gbe_fork`)** — archivio `.7z` (estrazione nativa Python via `py7zr`, senza 7-Zip esterno)
   - **SmokeAPI** — unlocker DLC open-source
   - **Steamless CLI** — rimozione SteamStub DRM con pre-scan PE (`.bind`)
 - **Backup e ripristino atomici**: usa `os.replace` per evitare perdite di file originali in caso di errore I/O; supporto `BakSuffix`, `GameEXE` e ripristino case-insensitive.
@@ -42,7 +42,7 @@ Il repository contiene solo il codice sorgente e i **template di configurazione*
 3. Avvia `steamAutoCracker.exe`.
 
 ## Avvio da sorgente
-Requisiti: Windows 64-bit, Python 3.10+ (con `tkinter`), opzionalmente [7-Zip](https://www.7-zip.org/) per aggiornare `gbe_fork`.
+Requisiti: Windows 64-bit, Python 3.10+ (con `tkinter`).
 
 ```powershell
 python -m venv .venv
