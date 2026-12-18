@@ -43,12 +43,6 @@ jobs:
         shell: pwsh
         run: .\build.ps1
 
-      - name: Fetch Goldberg, SmokeAPI and Steamless for release package
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
-        shell: pwsh
-        run: |
-          python -c "import sys; sys.path.insert(0, 'src'); from sacLib.emuUpdater import update_component; [update_component(k, '.', log_fn=print) for k in ('goldberg', 'smokeapi', 'steamless')]"
-
       - name: Package release archive
         shell: pwsh
         run: |
@@ -56,15 +50,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item -Force "steamAutoCracker.exe", "LICENSE", "README.md" -Destination $stage
           Copy-Item -Recurse -Force "sacEmu", "steamlessCli" -Destination $stage
-          Compress-Archive -Path "$stage\*" -DestinationPath "SteamAutoCracker-GUI-windows-x64.zip" -Force
+          Compress-Archive -Path "$stage\*" -DestinationPath "SteamAutoCracker-windows-x64.zip" -Force
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v6
         with:
-          name: SteamAutoCracker-GUI-windows-x64
-          path: |
-            steamAutoCracker.exe
-            SteamAutoCracker-GUI-windows-x64.zip
+          name: SteamAutoCracker-windows-x64
+          path: SteamAutoCracker-windows-x64.zip
 
       - name: Extract release notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
@@ -91,8 +83,6 @@ jobs:
         with:
           name: SteamAutoCracker GUI ${{ inputs.tag || github.ref_name }}
           tag_name: ${{ inputs.tag || github.ref_name }}
-          files: |
-            steamAutoCracker.exe
-            SteamAutoCracker-GUI-windows-x64.zip
+          files: SteamAutoCracker-windows-x64.zip
           body_path: ${{ steps.changelog.outputs.has_notes == 'true' && 'release_notes.md' || '' }}
           generate_release_notes: ${{ steps.changelog.outputs.has_notes != 'true' }}

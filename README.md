@@ -15,7 +15,7 @@ Strumento desktop Windows per automatizzare configurazione, backup/ripristino e 
 - **Nessuna dipendenza da `pywin32`**: lettura della versione DLL tramite `ctypes` nativo (`version.dll`).
 
 ## Struttura del repository
-Il repository contiene solo il codice sorgente e i **template di configurazione** di `sacEmu/`. I binari di terze parti (`.dll` / `.exe`) e l'eseguibile compilato sono esclusi tramite `.gitignore`.
+Il repository include il codice sorgente, tutti gli emulatori (`gameAli213`, `gameGoldberg`, `dlcCreamApi`, `dlcSmokeApi`) e `steamlessCli/`. I file generati a runtime (`config.ini`, log, build locali) sono esclusi tramite `.gitignore`.
 
 ```text
 .
@@ -28,8 +28,8 @@ Il repository contiene solo il codice sorgente e i **template di configurazione*
 │       ├── i18n.py
 │       ├── steamHelpers.py
 │       └── uiWidgets.py
-├── sacEmu/                 # Solo template config (.ini/.json/.txt) nel repo
-├── steamlessCli/           # Popolato tramite Updater o GitHub Release
+├── sacEmu/                  # Emulatori e configurazioni pronti all'uso
+├── steamlessCli/            # Steamless CLI e plugin pronti all'uso
 ├── build.ps1                # Script di build PyInstaller
 ├── requirements.txt
 ├── LICENSE
@@ -37,7 +37,7 @@ Il repository contiene solo il codice sorgente e i **template di configurazione*
 ```
 
 ## Avvio rapido (Release pronta all'uso)
-1. Scarica il pacchetto `.zip` completo dalla sezione **Releases** di GitHub.
+1. Scarica `SteamAutoCracker-windows-x64.zip` dalla sezione **Releases** di GitHub.
 2. Estrai tutto in una cartella a tua scelta.
 3. Avvia `steamAutoCracker.exe`.
 
@@ -51,8 +51,7 @@ pip install -r requirements.txt
 python src\steamAutoCracker.py
 ```
 
-Al primo avvio da sorgente, apri **Aggiorna API → Aggiorna tutto** per scaricare `gbe_fork`, `SmokeAPI` e `Steamless CLI` nelle rispettive cartelle locali.
-Per i profili opzionali (`gameAli213`, `dlcCreamApi`), inserisci manualmente le relative DLL in `sacEmu\<profilo>\files\`.
+Tutti gli emulatori e `steamlessCli/` sono già presenti nel repository. In caso di nuove release future di `gbe_fork`, `SmokeAPI` o `Steamless CLI`, puoi aggiornarli opzionalmente dall'app tramite **Aggiorna API**.
 
 ## Compilazione `.exe` (Windows)
 ```powershell
