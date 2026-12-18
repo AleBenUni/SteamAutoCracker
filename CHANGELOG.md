@@ -7,7 +7,8 @@
 - Widget custom anti-aliased (`RoundedButton`, `RoundedEntry`, `RoundedPanel`, `ModernScrollbar`, icone radio/checkbox 4x) e icona app High-DPI.
 - **Libreria Steam locale**: scansione in background da registro Windows, `libraryfolders.vdf` e `appmanifest_*.acf`, con filtro live e navigazione da tastiera.
 - **Ricerca Steam Store live**: sostituito il vecchio endpoint `GetAppList/v2` con `storesearch` + paginazione completa dei DLC.
-- **Updater integrato (`Aggiorna API`)**: aggiornamento diretto da GitHub per `Goldberg (gbe_fork)`, `SmokeAPI` e `Steamless CLI` (con protezione Zip Slip).
+- **Pacchetto completo pronto all'uso**: `SteamAutoCracker-windows-x64.zip` include già `gameAli213`, `gameGoldberg`, `dlcCreamApi`, `dlcSmokeApi` e `steamlessCli`.
+- **Updater integrato (`Aggiorna API`)**: aggiornamento opzionale da GitHub per `Goldberg (gbe_fork)` (estrazione `.7z` con `tar.exe` nativo Windows, zero dipendenze esterne), `SmokeAPI` e `Steamless CLI` (con protezione Zip Slip).
 - **Modalità CLI headless**: `--dir`, `--appid`, `--crack`, `--restore`, `--no-steamless`.
 
 ### Sicurezza e stabilità
