@@ -1,0 +1,3 @@
+The goal of this is to unlock all DLCs for a legit bought Steam game.
+
+The DLLs included are: SmokeAPI v4.1.3 (source: https://github.com/acidicoala/SmokeAPI/releases/tag/v4.1.3)
