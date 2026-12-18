@@ -26,6 +26,7 @@ Il repository include il codice sorgente, tutti gli emulatori (`gameAli213`, `ga
 │       ├── emuUpdater.py
 │       ├── fileVersion.py
 │       ├── i18n.py
+│       ├── shortcutManager.py
 │       ├── steamHelpers.py
 │       └── uiWidgets.py
 ├── sacEmu/                  # Emulatori e configurazioni pronti all'uso

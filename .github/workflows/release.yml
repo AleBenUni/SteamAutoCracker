@@ -36,7 +36,7 @@ jobs:
       - name: Syntax & module checks
         shell: pwsh
         run: |
-          python -m py_compile src/steamAutoCracker.py src/sacLib/__init__.py src/sacLib/emuUpdater.py src/sacLib/fileVersion.py src/sacLib/i18n.py src/sacLib/steamHelpers.py src/sacLib/uiWidgets.py
+          python -m py_compile src/steamAutoCracker.py src/sacLib/__init__.py src/sacLib/emuUpdater.py src/sacLib/fileVersion.py src/sacLib/i18n.py src/sacLib/shortcutManager.py src/sacLib/steamHelpers.py src/sacLib/uiWidgets.py
           python -c "import sys; sys.path.insert(0, 'src'); from sacLib.fileVersion import GetFileVersion; print(GetFileVersion(r'C:\Windows\System32\kernel32.dll'))"
 
       - name: Compile steamAutoCracker.exe

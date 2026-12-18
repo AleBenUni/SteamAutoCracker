@@ -27,6 +27,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     from PIL import Image, ImageTk
     from sacLib.uiWidgets import RoundedButton, RoundedEntry, ModernScrollbar, RoundedPanel, center_toplevel, make_rounded_rect_image, make_radio_icon, make_checkbox_icon
     from sacLib.emuUpdater import COMPONENTS as EMU_COMPONENTS, get_installed_version, fetch_latest_release, update_component
+    from sacLib.shortcutManager import find_steam_url_shortcuts, find_game_executables, apply_game_shortcuts, sanitize_shortcut_name
     import shutil
 
     if getattr(sys, "frozen", False):
@@ -45,6 +46,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     _CANCEL_EVENT = threading.Event()
     _IS_BUSY = False
     _UPDATER_BUSY = False
+    _last_unpacked_exes = []
 
     def _get_http_session() -> requests.Session:
         s = getattr(_TLS, "session", None)
@@ -206,6 +208,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             gameFoundStatus.config(text="")
             crackGameButton.config(state=tk.DISABLED)
             restoreGameButton.config(state=tk.NORMAL)
+            shortcutButton.config(state=tk.NORMAL)
             last_selected_folder = os.path.dirname(folder_path)
             config["Preferences"]["last_selected_folder"] = last_selected_folder
             UpdateConfig()
@@ -223,6 +226,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             appID = 0
             selectedFolderLabel.config(text=t("no_folder"), fg=th["muted"])
             restoreGameButton.config(state=tk.DISABLED)
+            shortcutButton.config(state=tk.DISABLED)
             crackGameButton.config(state=tk.DISABLED)
 
     def update_logs(log_message):
@@ -277,6 +281,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
         steamLibButton.config(state=tk.DISABLED)
         crackGameButton.config(state=tk.DISABLED)
         restoreGameButton.config(state=tk.DISABLED)
+        shortcutButton.config(state=tk.DISABLED)
         gameNameEntry.config(state=tk.DISABLED)
         gameFoundStatus.config(text="")
 
@@ -312,6 +317,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
                     selectFolderButton.config(state=tk.NORMAL)
                     steamLibButton.config(state=tk.NORMAL)
                     restoreGameButton.config(state=tk.NORMAL if (folder_path and os.path.isdir(folder_path)) else tk.DISABLED)
+                    shortcutButton.config(state=tk.NORMAL if (folder_path and os.path.isdir(folder_path)) else tk.DISABLED)
                 ui_call(_finish)
 
         threading.Thread(target=_worker, daemon=True).start()
@@ -530,6 +536,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             selectCrackButton.config(state=tk.DISABLED)
             crackGameButton.config(state=tk.DISABLED)
             restoreGameButton.config(state=tk.DISABLED)
+            shortcutButton.config(state=tk.DISABLED)
             snap_args = (folder_path, appID, list(dlcIDs), list(dlcNames))
             threading.Thread(target=_CrackGameWorker, args=snap_args, daemon=True).start()
         else:
@@ -577,6 +584,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             ] if raw_sl_opts else []
 
             if use_steamless and os.path.isfile(steamless_exe):
+                _last_unpacked_exes.clear()
                 for root_dir, _, files in os.walk(target_folder):
                     for fileName in files:
                         if not fileName.lower().endswith(".exe") or is_ignored_exe(fileName):
@@ -606,6 +614,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
                             if not os.path.isfile(bak_path):
                                 os.replace(fileLocation, bak_path)
                         os.replace(unpacked_path, fileLocation)
+                        _last_unpacked_exes.append(fileLocation)
 
             dllLocations = {}
             for root_dir, _, files in os.walk(target_folder):
@@ -722,6 +731,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             selectCrackButton.config(state=tk.DISABLED)
             crackGameButton.config(state=tk.DISABLED)
             restoreGameButton.config(state=tk.DISABLED)
+            shortcutButton.config(state=tk.DISABLED)
             threading.Thread(target=_RestoreGameWorker, args=(folder_path,), daemon=True).start()
         else:
             _RestoreGameWorker(folder_path)
@@ -779,6 +789,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
                 selectCrackButton.config(state=tk.NORMAL)
                 crackGameButton.config(state=tk.NORMAL if gameSearchDone and folder_path and os.path.isdir(folder_path) else tk.DISABLED)
                 restoreGameButton.config(state=tk.NORMAL if (folder_path and os.path.isdir(folder_path)) else tk.DISABLED)
+                shortcutButton.config(state=tk.NORMAL if (folder_path and os.path.isdir(folder_path)) else tk.DISABLED)
             ui_call(_unlock)
 
     # ----- Settings -----
@@ -1303,6 +1314,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     _crack_win = None
     _steam_lib_win = None
     _updater_win = None
+    _shortcut_win = None
 
     def _apply_win_icon(win):
         # High-DPI multi-resolution icon is already propagated via root.iconphoto(True, ...)
@@ -1660,6 +1672,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
         selectFolderButton.config(text=t("select_folder"))
         update_steam_lib_button_text()
         restoreGameButton.config(text=t("restore_backups"))
+        shortcutButton.config(text=t("shortcut_btn"))
         selectedFolderLabel.config(text=t("selected_folder", path=folder_path) if folder_path else t("no_folder"))
         step2Label.config(text=t("step2_label"))
         searchGameButton.config(text=t("search"))
@@ -1928,6 +1941,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             gameFoundStatus.config(text="")
             crackGameButton.config(state=tk.DISABLED)
             restoreGameButton.config(state=tk.NORMAL)
+            shortcutButton.config(state=tk.NORMAL)
             update_logs(f"\n[Steam] {g['name']} ({g['appid']}) -> {folder_path}")
             selectedFolderLabel.config(text=t("selected_folder", path=folder_path), fg=THEMES[current_theme_name()]["accent"])
             gameNameEntry.delete(0, tk.END)
@@ -2133,6 +2147,237 @@ try: # Handles Python errors to write them to a log file so they can be reported
         top.focus_force()
         do_check_all()
 
+    def OpenShortcutManager():
+        global _shortcut_win
+        if _IS_BUSY:
+            return
+        if not folder_path or not os.path.isdir(folder_path):
+            update_logs(f"\n{t('select_folder_first')}")
+            return
+        if _shortcut_win is not None:
+            try:
+                if _shortcut_win.winfo_exists():
+                    _shortcut_win.lift()
+                    _shortcut_win.focus_force()
+                    return
+            except Exception:
+                pass
+            _shortcut_win = None
+
+        th = THEMES[current_theme_name()]
+        top = tk.Toplevel(root)
+        _shortcut_win = top
+        top.withdraw()
+        top.transient(root)
+        top.configure(bg=th["bg"])
+        top.title(t("shortcut_title"))
+        top.resizable(False, False)
+        _apply_win_icon(top)
+
+        def _close_sc():
+            global _shortcut_win
+            _shortcut_win = None
+            if top.winfo_exists():
+                top.destroy()
+
+        tk.Label(top, text=t("shortcut_title"), font=FONT2, bg=th["bg"], fg=th["accent"]).pack(pady=(12, 4))
+
+        found_urls = find_steam_url_shortcuts(appID)
+        info_txt = t("shortcut_found_urls", count=len(found_urls)) if found_urls else t("shortcut_no_urls")
+        tk.Label(top, text=info_txt, font=FONT4, bg=th["bg"], fg=th["accent"] if found_urls else th["muted"], wraplength=540).pack(padx=16, pady=(0, 8))
+
+        default_name = (
+            found_urls[0]["name"]
+            if found_urls
+            else sanitize_shortcut_name(gameName if "gameName" in globals() and gameName else os.path.basename(folder_path))
+        )
+        nameRow = tk.Frame(top, bg=th["bg"])
+        nameRow.pack(padx=16, pady=(0, 8), fill=tk.X)
+        tk.Label(nameRow, text=t("shortcut_name_lbl"), font=DEFAULT_FONT, bg=th["bg"], fg=th["fg"], width=18, anchor="w").pack(side=tk.LEFT)
+        scNameVar = tk.StringVar(value=default_name)
+        scNameEntry = RoundedEntry(nameRow, width_px=360, height_px=30, font=FONT_APP_ENTRY, textvariable=scNameVar)
+        scNameEntry.apply_theme(th)
+        scNameEntry.pack(side=tk.LEFT, fill=tk.X, expand=True)
+
+        exeHeader = tk.Frame(top, bg=th["bg"])
+        exeHeader.pack(padx=16, pady=(0, 4), fill=tk.X)
+        tk.Label(exeHeader, text=t("shortcut_exe_lbl"), font=FONT3, bg=th["bg"], fg=th["fg"], anchor="w").pack(side=tk.LEFT)
+
+        exes = find_game_executables(folder_path, preferred_exes=_last_unpacked_exes)
+        sel_idx = [0 if exes else -1]
+        hover_idx = [-1]
+        row_photos = []
+        ROW_W, ROW_H, ROW_GAP = 508, 32, 4
+
+        exePanel = RoundedPanel(top, width_px=540, height_px=156, radius=11, pad=7, fill_key="log_bg")
+        exePanel.apply_theme(th)
+        exePanel.pack(padx=16, pady=(0, 8))
+        exeSb = ModernScrollbar(exePanel.body, width=10, trough_key="log_bg")
+        exeSb.apply_theme(th)
+        exeSb.pack(side=tk.RIGHT, fill=tk.Y, padx=(4, 0))
+        exeCanvas = tk.Canvas(exePanel.body, bg=th["log_bg"], highlightthickness=0, bd=0, takefocus=0, yscrollcommand=exeSb.set)
+        exeCanvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        exeSb.config(command=exeCanvas.yview)
+
+        def _render_exes():
+            if not exeCanvas.winfo_exists():
+                return
+            exeCanvas.delete("all")
+            row_photos.clear()
+            if not exes:
+                exeCanvas.create_text(14, 20, text=t("shortcut_no_exe"), fill=th["muted"], font=FONT_APP_ENTRY, anchor="w")
+                exeCanvas.config(scrollregion=(0, 0, ROW_W, 40))
+                exeSb.set(0.0, 1.0)
+                return
+            y = 2
+            for idx, item in enumerate(exes):
+                is_sel = (idx == sel_idx[0])
+                is_hov = (idx == hover_idx[0])
+                if is_sel:
+                    fill, outline, ow, fg_c = th["surface"], th["accent"], 1, th["accent"]
+                elif is_hov:
+                    fill, outline, ow, fg_c = th["surface_hover"], None, 0, th["fg"]
+                else:
+                    fill, outline, ow, fg_c = th["log_bg"], None, 0, th["fg"]
+                if is_sel or is_hov:
+                    img = make_rounded_rect_image(ROW_W, ROW_H, 8, fill, th["log_bg"], outline=outline, outline_width=ow)
+                    row_photos.append(img)
+                    exeCanvas.create_image(2, y, image=img, anchor="nw")
+                sz_mb = f"{item['size'] / (1024 * 1024):.1f} MB"
+                max_w = ROW_W - 36 - FONT4.measure(sz_mb)
+                disp = item["rel"]
+                if FONT_APP_ENTRY.measure(disp) > max_w:
+                    while len(disp) > 4 and FONT_APP_ENTRY.measure("…" + disp) > max_w:
+                        disp = disp[1:]
+                    disp = "…" + disp
+                exeCanvas.create_text(14, y + ROW_H // 2, text=disp, fill=fg_c, font=FONT_APP_ENTRY, anchor="w")
+                exeCanvas.create_text(ROW_W - 10, y + ROW_H // 2, text=sz_mb, fill=th["muted"], font=FONT4, anchor="e")
+                y += ROW_H + ROW_GAP
+            exeCanvas.config(scrollregion=(0, 0, ROW_W + 4, max(y, 1)))
+
+        def _exe_at_y(ev_y: int) -> int:
+            cy = exeCanvas.canvasy(ev_y) - 2
+            if cy < 0:
+                return -1
+            step = ROW_H + ROW_GAP
+            idx = int(cy // step)
+            if (cy % step) >= ROW_H:
+                return -1
+            return idx if 0 <= idx < len(exes) else -1
+
+        def _browse_exe():
+            picked = filedialog.askopenfilename(
+                parent=top,
+                initialdir=folder_path,
+                filetypes=[("Executables", "*.exe"), ("All files", "*.*")],
+            )
+            if picked and os.path.isfile(picked):
+                norm_p = os.path.normpath(picked)
+                for i, it in enumerate(exes):
+                    if os.path.normcase(it["abs"]) == os.path.normcase(norm_p):
+                        sel_idx[0] = i
+                        _render_exes()
+                        return
+                try:
+                    rel = os.path.relpath(norm_p, folder_path)
+                except ValueError:
+                    rel = norm_p
+                exes.insert(0, {"abs": norm_p, "rel": rel, "size": os.path.getsize(norm_p), "score": 9999})
+                sel_idx[0] = 0
+                _render_exes()
+
+        b_browse = RoundedButton(exeHeader, text=t("shortcut_browse"), command=_browse_exe, padx=10, pady=3)
+        b_browse.apply_theme(th)
+        b_browse.pack(side=tk.RIGHT)
+
+        exeCanvas.bind("<Button-1>", lambda e: (sel_idx.__setitem__(0, _exe_at_y(e.y)) if _exe_at_y(e.y) != -1 else None, _render_exes()))
+        exeCanvas.bind("<Motion>", lambda e: (hover_idx.__setitem__(0, _exe_at_y(e.y)), exeCanvas.configure(cursor="hand2" if _exe_at_y(e.y) != -1 else ""), _render_exes()) if _exe_at_y(e.y) != hover_idx[0] else None)
+        exeCanvas.bind("<Leave>", lambda e: (hover_idx.__setitem__(0, -1), exeCanvas.configure(cursor=""), _render_exes()))
+        top.bind("<MouseWheel>", lambda e: exeCanvas.yview_scroll((-1 if e.delta > 0 else 1) * 2, "units") if exeCanvas.winfo_exists() else None)
+
+        has_sm_url = any(u["location"] == "start_menu" for u in found_urls)
+        has_dk_url = any(u["location"] == "desktop" for u in found_urls)
+        v_start = tk.BooleanVar(value=True if (has_sm_url or not has_dk_url) else False)
+        v_desk = tk.BooleanVar(value=has_dk_url)
+        v_rem = tk.BooleanVar(value=bool(found_urls))
+
+        optsFrame = tk.Frame(top, bg=th["bg"])
+        optsFrame.pack(padx=16, pady=(0, 6), fill=tk.X)
+
+        def _add_chk(var, text_str):
+            row = tk.Frame(optsFrame, bg=th["bg"], cursor="hand2", padx=4, pady=3)
+            row.pack(fill="x", anchor="w")
+            ico = tk.Label(row, bg=th["bg"], bd=0, cursor="hand2")
+            ico.pack(side=tk.LEFT, padx=(0, 8))
+            lbl = tk.Label(row, text=text_str, font=DEFAULT_FONT, bg=th["bg"], fg=th["fg"], anchor="w", cursor="hand2")
+            lbl.pack(side=tk.LEFT, fill="x", expand=True)
+
+            def _draw(hov=False):
+                if not row.winfo_exists():
+                    return
+                rbg = th["surface"] if hov else th["bg"]
+                img = make_checkbox_icon(16, var.get(), th["accent"], th["muted"], th["accent_fg"], rbg)
+                ico._photo = img
+                ico.configure(image=img, bg=rbg)
+                lbl.configure(bg=rbg, fg=th["fg"] if (var.get() or hov) else th["muted"])
+                row.configure(bg=rbg)
+
+            def _tog(_=None):
+                var.set(not var.get())
+                _draw()
+
+            for w in (row, ico, lbl):
+                w.bind("<Button-1>", _tog)
+                w.bind("<Enter>", lambda e: _draw(True))
+                w.bind("<Leave>", lambda e: _draw(False))
+            _draw()
+
+        _add_chk(v_start, t("shortcut_dest_start"))
+        _add_chk(v_desk, t("shortcut_dest_desktop"))
+        _add_chk(v_rem, t("shortcut_remove_url"))
+
+        scStatus = tk.Label(top, text="", font=FONT4, bg=th["bg"], fg=th["muted"], wraplength=540)
+        scStatus.pack(padx=16, pady=(2, 4))
+
+        def _do_apply():
+            if sel_idx[0] < 0 or sel_idx[0] >= len(exes):
+                scStatus.configure(text=t("shortcut_no_exe"), fg="#ef4444")
+                return
+            if not v_start.get() and not v_desk.get():
+                scStatus.configure(text=t("shortcut_select_dest"), fg="#ef4444")
+                return
+            target_exe = exes[sel_idx[0]]["abs"]
+            try:
+                actions = apply_game_shortcuts(
+                    target_exe=target_exe,
+                    shortcut_name=scNameVar.get(),
+                    appid=appID,
+                    create_start_menu=v_start.get(),
+                    create_desktop=v_desk.get(),
+                    remove_steam_urls=v_rem.get(),
+                )
+                for line in actions:
+                    update_logs(f"[Shortcut] {line}")
+                scStatus.configure(text=t("shortcut_done"), fg=th["accent"])
+            except Exception as exc:
+                update_logs(f"[Shortcut] Error: {exc}")
+                scStatus.configure(text=str(exc), fg="#ef4444")
+
+        btnRow = tk.Frame(top, bg=th["bg"])
+        btnRow.pack(pady=(4, 12))
+        b_go = RoundedButton(btnRow, text=t("shortcut_apply"), accent=True, command=_do_apply, padx=14, pady=6)
+        b_cl = RoundedButton(btnRow, text=t("close"), command=_close_sc, padx=14, pady=6)
+        for col, b in enumerate((b_go, b_cl)):
+            b.apply_theme(th)
+            b.grid(row=0, column=col, padx=5)
+
+        _render_exes()
+        top.protocol("WM_DELETE_WINDOW", _close_sc)
+        top.bind("<Escape>", lambda e: _close_sc())
+        center_toplevel(top, root)
+        top.grab_set()
+        top.focus_force()
+
     # ----- Vertical Main Layout (All sections always visible) -----
     titleLabel = ttk.Label(root, text=t("app_title", version=VERSION), font=FONT2, style="Title.TLabel")
     titleLabel.pack(pady=(12, 4), anchor="center")
@@ -2162,6 +2407,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
     steamLibButton.grid(row=0, column=1, padx=4)
     restoreGameButton = RoundedButton(folderActionsFrame, text=t("restore_backups"), command=RestoreGame, state=tk.DISABLED, padx=14, pady=6)
     restoreGameButton.grid(row=0, column=2, padx=4)
+    shortcutButton = RoundedButton(folderActionsFrame, text=t("shortcut_btn"), command=OpenShortcutManager, state=tk.DISABLED, padx=14, pady=6)
+    shortcutButton.grid(row=0, column=3, padx=4)
 
     selectedFolderLabel = tk.Label(root, text=t("no_folder"), wraplength=700)
     selectedFolderLabel.pack(pady=(2, 6), anchor="center")
