@@ -38,6 +38,14 @@ def _get_session() -> requests.Session:
     return s
 
 
+def _find_windows_tar() -> str:
+    sys_root = os.environ.get("SystemRoot", r"C:\Windows")
+    sys_tar = os.path.join(sys_root, "System32", "tar.exe")
+    if os.path.isfile(sys_tar):
+        return sys_tar
+    return shutil.which("tar") or ""
+
+
 def _find_7z() -> str:
     found = shutil.which("7z") or shutil.which("7za") or shutil.which("7zr")
     if found:
@@ -129,14 +137,10 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
     assets = rel["assets"]
 
     if key == "goldberg":
-        try:
-            import py7zr
-        except ImportError:
-            py7zr = None
-
-        seven_z = "" if py7zr is not None else _find_7z()
-        if py7zr is None and not seven_z:
-            raise RuntimeError("Neither py7zr nor 7-Zip (7z.exe) is available to extract .7z archives.")
+        tar_exe = _find_windows_tar()
+        seven_z = _find_7z()
+        if not tar_exe and not seven_z:
+            raise RuntimeError("Windows tar.exe (bsdtar) not found to extract .7z archives.")
 
         asset = (
             next((a for a in assets if a["name"] == "emu-win-release-vs26.7z"), None)
@@ -146,19 +150,30 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
         if not asset:
             raise RuntimeError(f"No Windows release .7z asset found in {tag}")
 
-        with tempfile.TemporaryDirectory(prefix="sac_gbe_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="sac_gbe_", ignore_cleanup_errors=True) as tmp:
             arch = os.path.join(tmp, asset["name"])
             log(f"[Goldberg] Downloading {asset['name']} ({tag})...")
             _download_file(asset["browser_download_url"], arch)
 
             ext_dir = os.path.join(tmp, "ext")
             os.makedirs(ext_dir, exist_ok=True)
-            if py7zr is not None:
-                ext_real = os.path.realpath(ext_dir)
-                with py7zr.SevenZipFile(arch, mode="r") as szf:
-                    names = szf.getnames()
+            extracted_ok = False
+            last_err = ""
+
+            if tar_exe:
+                lst = subprocess.run(
+                    [tar_exe, "-tf", arch],
+                    capture_output=True,
+                    text=True,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                )
+                if lst.returncode == 0:
+                    ext_real = os.path.realpath(ext_dir)
                     targets = []
-                    for name in names:
+                    for raw_line in lst.stdout.splitlines():
+                        name = raw_line.strip()
+                        if not name or name.endswith(("/", "\\")):
+                            continue
                         target_p = os.path.realpath(os.path.join(ext_real, name))
                         if not (target_p == ext_real or target_p.startswith(ext_real + os.sep)):
                             raise RuntimeError(f"Unsafe 7z path: {name}")
@@ -170,19 +185,37 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
                             base == "steam_api64.dll" and ("x64" in parts or "x86_64" in parts)
                         ):
                             targets.append(name)
-                    if not targets:
-                        raise RuntimeError("Could not locate experimental x86/x64 DLLs inside .7z archive.")
-                    szf.extract(path=ext_real, targets=targets)
-            else:
-                res = subprocess.run(
-                    [seven_z, "x", arch, f"-o{ext_dir}", "-y", "-r", "steam_api.dll", "steam_api64.dll"],
-                    capture_output=True,
-                    text=True,
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                )
-                if res.returncode != 0:
-                    detail = (res.stderr or res.stdout or "").strip().splitlines()[-1:] or [f"exit {res.returncode}"]
-                    raise RuntimeError(f"7z extraction failed (check Defender exclusion): {detail[0]}")
+                    if targets:
+                        ext_res = subprocess.run(
+                            [tar_exe, "-xf", arch, "-C", ext_dir, *targets],
+                            capture_output=True,
+                            text=True,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                        )
+                        if ext_res.returncode == 0:
+                            extracted_ok = True
+                        else:
+                            detail = (ext_res.stderr or ext_res.stdout or "").strip().splitlines()[-1:] or [f"exit {ext_res.returncode}"]
+                            last_err = f"tar extraction failed (check Defender exclusion): {detail[0]}"
+                    else:
+                        last_err = "Could not locate experimental x86/x64 DLLs inside .7z archive."
+                else:
+                    detail = (lst.stderr or lst.stdout or "").strip().splitlines()[-1:] or [f"exit {lst.returncode}"]
+                    last_err = f"tar listing failed: {detail[0]}"
+
+            if not extracted_ok:
+                if seven_z:
+                    res = subprocess.run(
+                        [seven_z, "x", arch, f"-o{ext_dir}", "-y", "-r", "steam_api.dll", "steam_api64.dll"],
+                        capture_output=True,
+                        text=True,
+                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                    )
+                    if res.returncode != 0:
+                        detail = (res.stderr or res.stdout or "").strip().splitlines()[-1:] or [f"exit {res.returncode}"]
+                        raise RuntimeError(f"7z extraction failed (check Defender exclusion): {detail[0]}")
+                else:
+                    raise RuntimeError(last_err or "Failed to extract .7z archive.")
 
             found_32 = found_64 = None
             for root_d, _, files in os.walk(ext_dir):
@@ -215,7 +248,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
         if not asset:
             raise RuntimeError(f"No SmokeAPI .zip asset found in {tag}")
 
-        with tempfile.TemporaryDirectory(prefix="sac_smoke_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="sac_smoke_", ignore_cleanup_errors=True) as tmp:
             arch = os.path.join(tmp, asset["name"])
             log(f"[SmokeAPI] Downloading {asset['name']} ({tag})...")
             _download_file(asset["browser_download_url"], arch)
@@ -254,7 +287,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
         if not asset:
             raise RuntimeError(f"No Steamless .zip asset found in {tag}")
 
-        with tempfile.TemporaryDirectory(prefix="sac_sl_") as tmp:
+        with tempfile.TemporaryDirectory(prefix="sac_sl_", ignore_cleanup_errors=True) as tmp:
             arch = os.path.join(tmp, asset["name"])
             log(f"[Steamless] Downloading {asset['name']} ({tag})...")
             _download_file(asset["browser_download_url"], arch)
