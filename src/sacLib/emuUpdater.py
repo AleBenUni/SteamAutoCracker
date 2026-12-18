@@ -150,7 +150,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
         if not asset:
             raise RuntimeError(f"No Windows release .7z asset found in {tag}")
 
-        with tempfile.TemporaryDirectory(prefix="sac_gbe_", ignore_cleanup_errors=True) as tmp:
+        with tempfile.TemporaryDirectory(prefix=".sac_tmp_gbe_", dir=base_dir, ignore_cleanup_errors=True) as tmp:
             arch = os.path.join(tmp, asset["name"])
             log(f"[Goldberg] Downloading {asset['name']} ({tag})...")
             _download_file(asset["browser_download_url"], arch)
@@ -248,7 +248,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
         if not asset:
             raise RuntimeError(f"No SmokeAPI .zip asset found in {tag}")
 
-        with tempfile.TemporaryDirectory(prefix="sac_smoke_", ignore_cleanup_errors=True) as tmp:
+        with tempfile.TemporaryDirectory(prefix=".sac_tmp_smoke_", dir=base_dir, ignore_cleanup_errors=True) as tmp:
             arch = os.path.join(tmp, asset["name"])
             log(f"[SmokeAPI] Downloading {asset['name']} ({tag})...")
             _download_file(asset["browser_download_url"], arch)
@@ -287,7 +287,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
         if not asset:
             raise RuntimeError(f"No Steamless .zip asset found in {tag}")
 
-        with tempfile.TemporaryDirectory(prefix="sac_sl_", ignore_cleanup_errors=True) as tmp:
+        with tempfile.TemporaryDirectory(prefix=".sac_tmp_sl_", dir=base_dir, ignore_cleanup_errors=True) as tmp:
             arch = os.path.join(tmp, asset["name"])
             log(f"[Steamless] Downloading {asset['name']} ({tag})...")
             _download_file(asset["browser_download_url"], arch)

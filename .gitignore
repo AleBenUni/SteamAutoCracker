@@ -23,6 +23,7 @@ error.log
 error_tkinter.log
 applist.txt
 sac_output_*/
+.sac_tmp_*/
 
 # All emulator APIs and Steamless CLI are tracked in the repo; ignore only user/runtime leftovers.
 
