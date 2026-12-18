@@ -1,0 +1,92 @@
+name: Build and Publish Windows Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Optional release tag (e.g. v3.0.0). Leave empty for a test build only.'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Syntax & module checks
+        shell: pwsh
+        run: |
+          python -m py_compile src/steamAutoCracker.py src/sacLib/__init__.py src/sacLib/emuUpdater.py src/sacLib/fileVersion.py src/sacLib/i18n.py src/sacLib/steamHelpers.py src/sacLib/uiWidgets.py
+          python -c "import sys; sys.path.insert(0, 'src'); from sacLib.fileVersion import GetFileVersion; print(GetFileVersion(r'C:\Windows\System32\kernel32.dll'))"
+
+      - name: Compile steamAutoCracker.exe
+        shell: pwsh
+        run: .\build.ps1
+
+      - name: Package release archive
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP "sac_release"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Force "steamAutoCracker.exe", "LICENSE", "README.md" -Destination $stage
+          Copy-Item -Recurse -Force "sac_emu", "Steamless_CLI" -Destination $stage
+          Compress-Archive -Path "$stage\*" -DestinationPath "SteamAutoCracker-GUI-windows-x64.zip" -Force
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: SteamAutoCracker-GUI-windows-x64
+          path: |
+            steamAutoCracker.exe
+            SteamAutoCracker-GUI-windows-x64.zip
+
+      - name: Extract release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        id: changelog
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          $ver = [regex]::Escape($tag.TrimStart('v'))
+          if (Test-Path "CHANGELOG.md") {
+            $content = Get-Content -Raw CHANGELOG.md
+            $pattern = "(?ms)^## \[$ver\].*?(?=^## \[|\z)"
+            if ($content -match $pattern) {
+              $notes = $Matches[0].Trim()
+              Set-Content -Path release_notes.md -Value $notes -Encoding utf8
+              echo "has_notes=true" >> $env:GITHUB_OUTPUT
+              exit 0
+            }
+          }
+          echo "has_notes=false" >> $env:GITHUB_OUTPUT
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+        uses: softprops/action-gh-release@v3
+        with:
+          name: SteamAutoCracker GUI ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          files: |
+            steamAutoCracker.exe
+            SteamAutoCracker-GUI-windows-x64.zip
+          body_path: ${{ steps.changelog.outputs.has_notes == 'true' && 'release_notes.md' || '' }}
+          generate_release_notes: ${{ steps.changelog.outputs.has_notes != 'true' }}

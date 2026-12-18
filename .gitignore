@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Build & Releases (upload binaries via GitHub Releases)
+build/
+dist/
+build_tmp/
+*.spec
+*.exe
+*.zip
+*.bak
+release_notes.md
+
+# Runtime & user config
+config.ini
+error.log
+error_tkinter.log
+applist.txt
+sac_output_*/
+
+# Third-party binaries (keep config templates tracked, fetch DLLs/EXEs via Updater or Releases)
+sac_emu/**/*.dll
+sac_emu/**/*.exe
+sac_emu/**/infos.txt
+Steamless_CLI/*
+!Steamless_CLI/.gitkeep
+
+# IDE / OS
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store
