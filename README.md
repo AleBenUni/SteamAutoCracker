@@ -15,7 +15,7 @@ Strumento desktop Windows per automatizzare configurazione, backup/ripristino e 
 - **Nessuna dipendenza da `pywin32`**: lettura della versione DLL tramite `ctypes` nativo (`version.dll`).
 
 ## Struttura del repository
-Il repository contiene solo il codice sorgente e i **template di configurazione** di `sac_emu/`. I binari di terze parti (`.dll` / `.exe`) e l'eseguibile compilato sono esclusi tramite `.gitignore`.
+Il repository contiene solo il codice sorgente e i **template di configurazione** di `sacEmu/`. I binari di terze parti (`.dll` / `.exe`) e l'eseguibile compilato sono esclusi tramite `.gitignore`.
 
 ```text
 .
@@ -28,8 +28,8 @@ Il repository contiene solo il codice sorgente e i **template di configurazione*
 │       ├── i18n.py
 │       ├── steamHelpers.py
 │       └── uiWidgets.py
-├── sac_emu/                 # Solo template config (.ini/.json/.txt) nel repo
-├── Steamless_CLI/           # Popolato tramite Updater o GitHub Release
+├── sacEmu/                 # Solo template config (.ini/.json/.txt) nel repo
+├── steamlessCli/           # Popolato tramite Updater o GitHub Release
 ├── build.ps1                # Script di build PyInstaller
 ├── requirements.txt
 ├── LICENSE
@@ -52,7 +52,7 @@ python src\steamAutoCracker.py
 ```
 
 Al primo avvio da sorgente, apri **Aggiorna API → Aggiorna tutto** per scaricare `gbe_fork`, `SmokeAPI` e `Steamless CLI` nelle rispettive cartelle locali.
-Per i profili opzionali (`game_ali213`, `dlc_creamapi`), inserisci manualmente le relative DLL in `sac_emu\<profilo>\files\`.
+Per i profili opzionali (`gameAli213`, `dlcCreamApi`), inserisci manualmente le relative DLL in `sacEmu\<profilo>\files\`.
 
 ## Compilazione `.exe` (Windows)
 ```powershell
@@ -64,14 +64,14 @@ Lo script genera `steamAutoCracker.exe` nella root del progetto usando `--onefil
 
 ## Uso da CLI
 ```powershell
-steamAutoCracker.exe --dir "D:\Games\NomeGioco" --appid 123456 --crack game_goldberg
+steamAutoCracker.exe --dir "D:\Games\NomeGioco" --appid 123456 --crack gameGoldberg
 steamAutoCracker.exe --dir "D:\Games\NomeGioco" --restore
 ```
 
 Opzioni disponibili:
 - `--dir <path>`: cartella del gioco target
 - `--appid <id>`: Steam AppID (opzionale con `--restore`)
-- `--crack <profilo>`: `game_ali213`, `game_goldberg`, `dlc_creamapi`, `dlc_smokeapi`
+- `--crack <profilo>`: `gameAli213`, `gameGoldberg`, `dlcCreamApi`, `dlcSmokeApi`
 - `--restore`: ripristina i backup nella cartella indicata
 - `--no-steamless`: disabilita Steamless per questa esecuzione
 

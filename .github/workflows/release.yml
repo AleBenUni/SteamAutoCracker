@@ -49,7 +49,7 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP "sac_release"
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item -Force "steamAutoCracker.exe", "LICENSE", "README.md" -Destination $stage
-          Copy-Item -Recurse -Force "sac_emu", "Steamless_CLI" -Destination $stage
+          Copy-Item -Recurse -Force "sacEmu", "steamlessCli" -Destination $stage
           Compress-Archive -Path "$stage\*" -DestinationPath "SteamAutoCracker-GUI-windows-x64.zip" -Force
 
       - name: Upload workflow artifact

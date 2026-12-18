@@ -546,12 +546,12 @@ try: # Handles Python errors to write them to a log file so they can be reported
             local_cfg.read_dict({s: dict(config.items(s)) for s in config.sections()})
 
             selected_crack = local_cfg["Crack"]["SelectedCrack"]
-            if selected_crack == "dlc_creamapi" and len(target_dlc_ids) == 0:
+            if selected_crack == "dlcCreamApi" and len(target_dlc_ids) == 0:
                 update_logs("-----\nNo DLC is available, and you selected CreamAPI. Aborting the cracking process.")
                 return
 
-            emu_root = os.path.join(APP_DIR, "sac_emu", selected_crack)
-            override_path = os.path.join(emu_root, "config_override.ini")
+            emu_root = os.path.join(APP_DIR, "sacEmu", selected_crack)
+            override_path = os.path.join(emu_root, "configOverride.ini")
             if os.path.isfile(override_path):
                 try:
                     local_cfg.read(override_path, encoding="utf-8-sig")
@@ -569,7 +569,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
                 and local_cfg["Preferences"]["Steamless"] == "1"
                 and crackListSteamless.get(selected_crack, False)
             )
-            steamless_exe = os.path.join(APP_DIR, "Steamless_CLI", "Steamless.CLI.exe")
+            steamless_exe = os.path.join(APP_DIR, "steamlessCli", "Steamless.CLI.exe")
             raw_sl_opts = local_cfg.get("Developer", "SteamlessOptions", fallback="").strip()
             steamless_opts = [
                 tok[1:-1] if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in ('"', "'") else tok
@@ -1273,24 +1273,24 @@ try: # Handles Python errors to write them to a log file so they can be reported
     # ----- Crack List -----
 
     crackList = { # A list of all selectable cracks
-        "game_ali213": ["ALI213 (Game)", "The ALI213 crack is simple and can crack a full game. It will unlock all DLCs and will also prevent the game from connecting to the internet.\nThe game folder can then freely be shared with others as the crack is contained inside the game folder.\nIf it doesn't work, consider using Goldberg instead."],
-        "game_goldberg": ["Goldberg (Game)", "The Goldberg (experimental) crack is similar to ALI213's one.\nIt is open-source, which is better, but might not work with older games, due to SAC's current partial support.\nThis crack will however work better for recent games, where ALI213 could fail.\nInternet connection is blocked, but LAN is enabled."],
-        "dlc_creamapi": ["CreamAPI (DLC)", "The CreamAPI crack will unlock all DLCs but will not crack the main game. It is meant to be used with bought copies of a game, with your real Steam account.\nOnly use this is you have purchased the game on Steam and want to unlock its DLCs.\nWill not work for most online games, but might exceptionally work with some like Beat Saber."],
-        "dlc_smokeapi": ["SmokeAPI (DLC)", "Open-source Steam DLC unlocker (v4.1.3) for legit Steam games.\nUnlocks all DLCs automatically via proxy steam_api(64).dll without needing manual DLC lists in config."]
+        "gameAli213": ["ALI213 (Game)", "The ALI213 crack is simple and can crack a full game. It will unlock all DLCs and will also prevent the game from connecting to the internet.\nThe game folder can then freely be shared with others as the crack is contained inside the game folder.\nIf it doesn't work, consider using Goldberg instead."],
+        "gameGoldberg": ["Goldberg (Game)", "The Goldberg (experimental) crack is similar to ALI213's one.\nIt is open-source, which is better, but might not work with older games, due to SAC's current partial support.\nThis crack will however work better for recent games, where ALI213 could fail.\nInternet connection is blocked, but LAN is enabled."],
+        "dlcCreamApi": ["CreamAPI (DLC)", "The CreamAPI crack will unlock all DLCs but will not crack the main game. It is meant to be used with bought copies of a game, with your real Steam account.\nOnly use this is you have purchased the game on Steam and want to unlock its DLCs.\nWill not work for most online games, but might exceptionally work with some like Beat Saber."],
+        "dlcSmokeApi": ["SmokeAPI (DLC)", "Open-source Steam DLC unlocker (v4.1.3) for legit Steam games.\nUnlocks all DLCs automatically via proxy steam_api(64).dll without needing manual DLC lists in config."]
     }
 
     crackListSteamless = { # Whether to use Steamless with a specific crack. True = use Steamless
-        "game_ali213": True,
-        "game_goldberg": True,
-        "dlc_creamapi": False,
-        "dlc_smokeapi": False
+        "gameAli213": True,
+        "gameGoldberg": True,
+        "dlcCreamApi": False,
+        "dlcSmokeApi": False
     }
 
     _CRACK_I18N_MAP = {
-        "game_ali213": ("crack_ali213_title", "crack_ali213_desc"),
-        "game_goldberg": ("crack_goldberg_title", "crack_goldberg_desc"),
-        "dlc_creamapi": ("crack_creamapi_title", "crack_creamapi_desc"),
-        "dlc_smokeapi": ("crack_smokeapi_title", "crack_smokeapi_desc"),
+        "gameAli213": ("crack_ali213_title", "crack_ali213_desc"),
+        "gameGoldberg": ("crack_goldberg_title", "crack_goldberg_desc"),
+        "dlcCreamApi": ("crack_creamapi_title", "crack_creamapi_desc"),
+        "dlcSmokeApi": ("crack_smokeapi_title", "crack_smokeapi_desc"),
     }
 
     def get_crack_text(k: str) -> tuple:
@@ -1408,9 +1408,9 @@ try: # Handles Python errors to write them to a log file so they can be reported
         UpdateSelectedCrackDisplay()
 
     def UpdateSelectedCrackDisplay():
-        selected = config["Crack"].get("SelectedCrack", "game_ali213")
+        selected = config["Crack"].get("SelectedCrack", "gameAli213")
         if selected not in crackList:
-            selected = "game_ali213"
+            selected = "gameAli213"
             UpdateConfigKey("Crack", "SelectedCrack", selected)
         title_txt, _ = get_crack_text(selected)
         selectCrackButton.config(text=title_txt)
@@ -1466,7 +1466,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             currentConfig["Advanced"]["BypassGameVerification"] = "0"
         if resetLevel == 0 or resetLevel == 2:
             currentConfig["Crack"] = {}
-            currentConfig["Crack"]["SelectedCrack"] = "game_ali213"
+            currentConfig["Crack"]["SelectedCrack"] = "gameAli213"
 
         if not customConfig:
             UpdateConfig()

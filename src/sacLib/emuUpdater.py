@@ -13,17 +13,17 @@ COMPONENTS = {
     "goldberg": {
         "label": "Goldberg (gbe_fork)",
         "repo": "Detanup01/gbe_fork",
-        "info_path": os.path.join("sac_emu", "game_goldberg", "infos.txt"),
+        "info_path": os.path.join("sacEmu", "gameGoldberg", "infos.txt"),
     },
     "smokeapi": {
         "label": "SmokeAPI (DLC)",
         "repo": "acidicoala/SmokeAPI",
-        "info_path": os.path.join("sac_emu", "dlc_smokeapi", "infos.txt"),
+        "info_path": os.path.join("sacEmu", "dlcSmokeApi", "infos.txt"),
     },
     "steamless": {
         "label": "Steamless CLI",
         "repo": "atom0s/Steamless",
-        "info_path": os.path.join("Steamless_CLI", "infos.txt"),
+        "info_path": os.path.join("steamlessCli", "infos.txt"),
     },
 }
 
@@ -158,7 +158,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
             if not (found_32 and found_64):
                 raise RuntimeError("Could not locate both experimental x86/x64 DLLs inside archive.")
 
-            dst_files = os.path.join(base_dir, "sac_emu", "game_goldberg", "files")
+            dst_files = os.path.join(base_dir, "sacEmu", "gameGoldberg", "files")
             os.makedirs(dst_files, exist_ok=True)
             shutil.copy2(found_32, os.path.join(dst_files, "steam_api.dll"))
             shutil.copy2(found_64, os.path.join(dst_files, "steam_api64.dll"))
@@ -197,7 +197,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
             if not (found_32 and found_64):
                 raise RuntimeError("Could not locate both smoke_api32/64.dll inside archive.")
 
-            dst_files = os.path.join(base_dir, "sac_emu", "dlc_smokeapi", "files")
+            dst_files = os.path.join(base_dir, "sacEmu", "dlcSmokeApi", "files")
             os.makedirs(dst_files, exist_ok=True)
             shutil.copy2(found_32, os.path.join(dst_files, "steam_api.dll"))
             shutil.copy2(found_64, os.path.join(dst_files, "steam_api64.dll"))
@@ -223,7 +223,7 @@ def update_component(key: str, base_dir: str, log_fn=None) -> str:
             with zipfile.ZipFile(arch, "r") as zf:
                 _safe_extract_zip(zf, ext_dir)
 
-            dst_dir = os.path.join(base_dir, "Steamless_CLI")
+            dst_dir = os.path.join(base_dir, "steamlessCli")
             os.makedirs(dst_dir, exist_ok=True)
             copied = 0
             for root_d, _, files in os.walk(ext_dir):

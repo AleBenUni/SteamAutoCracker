@@ -24,11 +24,11 @@ applist.txt
 sac_output_*/
 
 # Third-party binaries (keep config templates tracked, fetch DLLs/EXEs via Updater or Releases)
-sac_emu/**/*.dll
-sac_emu/**/*.exe
-sac_emu/**/infos.txt
-Steamless_CLI/*
-!Steamless_CLI/.gitkeep
+sacEmu/**/*.dll
+sacEmu/**/*.exe
+sacEmu/**/infos.txt
+steamlessCli/*
+!steamlessCli/.gitkeep
 
 # IDE / OS
 .vscode/
