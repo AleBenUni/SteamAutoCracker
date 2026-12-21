@@ -61,9 +61,11 @@ Opzioni:
 ├── requirements.txt
 ├── CHANGELOG.md
 ├── LICENSE
+├── NOTICE
 └── README.md
 ```
 
 ## Licenza e crediti
+- Autore: Alessandro Benigni ([AleBenUni](https://github.com/AleBenUni))
 - Modifiche e nuovi componenti v3.0.0 distribuiti sotto **GNU GPLv3** ([LICENSE](LICENSE)); le parti ereditate dalla v2.2.1 restano sotto **BSD 3-Clause** ([NOTICE](NOTICE)).
 - Componenti supportati dall'updater: `Detanup01/gbe_fork`, `acidicoala/SmokeAPI`, `atom0s/Steamless`.
