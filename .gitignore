@@ -14,6 +14,7 @@ build_tmp/
 *.exe
 !steamlessCli/Steamless.CLI.exe
 *.zip
+*.sha256
 *.bak
 release_notes.md
 

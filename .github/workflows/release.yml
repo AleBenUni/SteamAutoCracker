@@ -31,11 +31,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
 
-      - name: Syntax & module checks
+      - name: Syntax & unit tests
         shell: pwsh
         run: |
-          python -m py_compile src/steamAutoCracker.py src/sacLib/__init__.py src/sacLib/emuUpdater.py src/sacLib/fileVersion.py src/sacLib/i18n.py src/sacLib/shortcutManager.py src/sacLib/steamHelpers.py src/sacLib/uiWidgets.py
-          python -c "import sys; sys.path.insert(0, 'src'); from sacLib.fileVersion import GetFileVersion; print(GetFileVersion(r'C:\Windows\System32\kernel32.dll'))"
+          python -m py_compile src/steamAutoCracker.py src/sacLib/__init__.py src/sacLib/emuUpdater.py src/sacLib/fileVersion.py src/sacLib/i18n.py src/sacLib/shortcutManager.py src/sacLib/steamHelpers.py src/sacLib/uiWidgets.py tests/testCore.py
+          python -m unittest discover -s tests -p "test*.py" -v
 
       - name: Compile steamAutoCracker.exe
         shell: pwsh
@@ -47,10 +47,12 @@ jobs:
           $stage = Join-Path $env:RUNNER_TEMP "sac_release"
           Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $stage
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item -Force "steamAutoCracker.exe", "LICENSE", "README.md" -Destination $stage
+          Copy-Item -Force "steamAutoCracker.exe", "LICENSE", "NOTICE", "README.md" -Destination $stage
           Copy-Item -Recurse -Force "sacEmu", "steamlessCli" -Destination $stage
           Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $stage "steamlessCli\.gitkeep")
           Compress-Archive -Path "$stage\*" -DestinationPath "SteamAutoCracker-windows-x64.zip" -Force
+          $hash = (Get-FileHash -Algorithm SHA256 "SteamAutoCracker-windows-x64.zip").Hash.ToLower()
+          [System.IO.File]::WriteAllText((Join-Path $PWD "SteamAutoCracker-windows-x64.zip.sha256"), "$hash  SteamAutoCracker-windows-x64.zip`n", [System.Text.UTF8Encoding]::new($false))
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v6
@@ -83,6 +85,8 @@ jobs:
         with:
           name: SteamAutoCracker ${{ inputs.tag || github.ref_name }}
           tag_name: ${{ inputs.tag || github.ref_name }}
-          files: SteamAutoCracker-windows-x64.zip
+          files: |
+            SteamAutoCracker-windows-x64.zip
+            SteamAutoCracker-windows-x64.zip.sha256
           body_path: ${{ steps.changelog.outputs.has_notes == 'true' && 'release_notes.md' || '' }}
           generate_release_notes: ${{ steps.changelog.outputs.has_notes != 'true' }}

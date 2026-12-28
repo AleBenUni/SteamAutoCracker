@@ -13,6 +13,7 @@ $Py = if (Test-Path (Join-Path $Root ".venv\Scripts\python.exe")) {
     --noconfirm --clean --onefile --noconsole `
     --name steamAutoCracker `
     --icon (Join-Path $Src "appIcon.ico") `
+    --version-file (Join-Path $Src "versionInfo.txt") `
     --add-data "$(Join-Path $Src 'appIcon.ico');." `
     --collect-data tkinterdnd2 `
     --paths $Src `

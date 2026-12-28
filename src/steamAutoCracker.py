@@ -128,6 +128,9 @@ try: # Handles Python errors to write them to a log file so they can be reported
         except Exception:
             pass
 
+    class SearchCancelled(Exception):
+        pass
+
     class SACRequest:
         def __init__(self, url:str, name:str = "Unnamed", retry_delay:int = None, retry_max:int = None):
             self.url = url
@@ -150,17 +153,23 @@ try: # Handles Python errors to write them to a log file so they can be reported
             sess = _get_http_session()
             while self.tries < self.retry_max:
                 if _CANCEL_EVENT.is_set():
-                    raise RuntimeError("Request cancelled")
+                    raise SearchCancelled()
                 self.tries += 1
                 req = None
                 err_detail = ""
                 try:
                     req = sess.get(self.url, timeout=15)
+                    if _CANCEL_EVENT.is_set():
+                        raise SearchCancelled()
                     if req.ok:
                         self.req = req
                         return
                     err_detail = f"HTTP {req.status_code}"
+                except SearchCancelled:
+                    raise
                 except requests.RequestException as exc:
+                    if _CANCEL_EVENT.is_set():
+                        raise SearchCancelled()
                     err_detail = exc.__class__.__name__
 
                 if self.tries < self.retry_max:
@@ -172,7 +181,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
                     update_logs(f"- {self.name} request failed ({err_detail}), retrying in {wait_s}s... ({self.tries}/{self.retry_max} tries)")
                     safe_root_update()
                     if _CANCEL_EVENT.wait(wait_s):
-                        raise RuntimeError("Request cancelled")
+                        raise SearchCancelled()
                 else:
                     update_logs(f"[!] Connection failed after {self.retry_max} tries ({err_detail}). Are you connected to the Internet? Is Steam online?\nIf you being rate limited (too many DLCs), you should try increasing retrydelay and retrymax in the config")
                     raise Exception(f"SACRequest: Connection failed after {self.retry_max} tries ({err_detail})")
@@ -214,7 +223,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             folder_name = os.path.basename(folder_path)
 
             update_logs(f"\n{t('selected_folder', path=folder_path)}")
-            selectedFolderLabel.config(text=t("selected_folder", path=folder_path), fg=th["accent"])
+            _update_selected_folder_label()
 
             gameNameEntry.delete(0, tk.END)
             gameNameEntry.insert(0, folder_name)
@@ -223,7 +232,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             folder_path = ""
             gameSearchDone = False
             appID = 0
-            selectedFolderLabel.config(text=t("no_folder"), fg=th["muted"])
+            _update_selected_folder_label()
             restoreGameButton.config(state=tk.DISABLED)
             crackGameButton.config(state=tk.DISABLED)
 
@@ -264,6 +273,13 @@ try: # Handles Python errors to write them to a log file so they can be reported
         logs_text.insert("1.0", f"{line_sep}\n{banner}\n{line_sep}")
         logs_text.config(state=tk.DISABLED)
 
+    def cancel_search():
+        if not _IS_BUSY:
+            return
+        _CANCEL_EVENT.set()
+        cancelSearchButton.config(state=tk.DISABLED)
+        set_status(t("cancelling"))
+
     def search_game():
         global _IS_BUSY, gameSearchDone, appID
         if _IS_BUSY:
@@ -273,8 +289,11 @@ try: # Handles Python errors to write them to a log file so they can be reported
             update_logs("\n[!] Please enter a valid Name or AppID")
             return
 
+        _CANCEL_EVENT.clear()
         _IS_BUSY = True
         searchGameButton.config(state=tk.DISABLED)
+        cancelSearchButton.grid(row=0, column=2, padx=(6, 0))
+        cancelSearchButton.config(state=tk.NORMAL)
         selectFolderButton.config(state=tk.DISABLED)
         steamLibButton.config(state=tk.DISABLED)
         crackGameButton.config(state=tk.DISABLED)
@@ -299,16 +318,24 @@ try: # Handles Python errors to write them to a log file so they can be reported
                     appID = FindInAppList(query_text)
 
                 ok = (appID > 0 and RetrieveGame())
+            except SearchCancelled:
+                appID = 0
+                ok = False
+                update_logs(t("search_cancelled_log"))
+                set_status(t("search_cancelled"))
             except Exception as exc:
                 update_logs(f"[!] Search error: {exc}")
             finally:
                 _IS_BUSY = False
+                _CANCEL_EVENT.clear()
                 def _finish():
                     global gameSearchDone
                     if ok:
                         gameSearchDone = True
                         if folder_path and os.path.isdir(folder_path):
                             crackGameButton.config(state=tk.NORMAL)
+                    cancelSearchButton.config(state=tk.DISABLED)
+                    cancelSearchButton.grid_remove()
                     gameNameEntry.config(state=tk.NORMAL)
                     searchGameButton.config(state=tk.NORMAL)
                     selectFolderButton.config(state=tk.NORMAL)
@@ -335,8 +362,13 @@ try: # Handles Python errors to write them to a log file so they can be reported
                 best = items[0]
                 update_logs(f"- No exact name match; using closest Steam match: {best.get('name')} ({best.get('id')})")
                 return int(best["id"])
+        except SearchCancelled:
+            raise
         except Exception as exc:
             update_logs(f"[!] StoreSearch error: {exc}")
+
+        if _CANCEL_EVENT.is_set():
+            raise SearchCancelled()
 
         applist_path = os.path.join(APP_DIR, "applist.txt")
         if os.path.isfile(applist_path):
@@ -357,6 +389,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
         try:
             req = SACRequest("https://store.steampowered.com/api/appdetails?appids=" + str(appID) + "&filters=basic", "RetrieveAppName").req
             payload = req.json()
+        except SearchCancelled:
+            raise
         except Exception:
             return "error"
 
@@ -386,6 +420,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
         try:
             req = SACRequest("https://store.steampowered.com/api/appdetails?appids=" + str(appID) + "&filters=basic", "RetrieveGame").req
             payload = req.json()
+        except SearchCancelled:
+            raise
         except Exception:
             set_status("An error has occurred")
             return False
@@ -427,6 +463,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
 
                 # Get DLCs names
                 for i in range(dlcIDsLen):
+                    if _CANCEL_EVENT.is_set():
+                        raise SearchCancelled()
                     appName = RetrieveAppName(dlcIDs[i])
                     if appName == "error":
                         update_logs(f"[!] Error! No App Name found for AppID {dlcIDs[i]}")
@@ -446,6 +484,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
             total_count = None
 
             while True:
+                if _CANCEL_EVENT.is_set():
+                    raise SearchCancelled()
                 url = (
                     f"https://store.steampowered.com/dlc/{appID}/random/"
                     f"ajaxgetfilteredrecommendations/?query&start={start}&count={page_size}"
@@ -453,6 +493,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
                 try:
                     req2 = SACRequest(url, "RetrieveDLC").req
                     data2 = req2.json()
+                except SearchCancelled:
+                    raise
                 except Exception:
                     set_status("An error has occurred")
                     return False
@@ -1665,6 +1707,34 @@ try: # Handles Python errors to write them to a log file so they can be reported
     FONT4.config(size=8)
     FONT_APP_ENTRY = DEFAULT_FONT.copy()
     FONT_APP_ENTRY.config(size=10)
+    FONT_LINK_HOVER = DEFAULT_FONT.copy()
+    FONT_LINK_HOVER.config(underline=True)
+
+    def _update_selected_folder_label():
+        th = THEMES[current_theme_name()]
+        has_valid_folder = bool(folder_path and os.path.isdir(folder_path))
+        selectedFolderLabel.configure(
+            bg=th["bg"],
+            text=t("selected_folder", path=folder_path) if has_valid_folder else t("no_folder"),
+            fg=th["accent"] if has_valid_folder else th["muted"],
+            cursor="hand2" if has_valid_folder else "",
+        )
+        if not has_valid_folder:
+            selectedFolderLabel.configure(font=DEFAULT_FONT)
+
+    def _open_selected_folder(_event=None):
+        if folder_path and os.path.isdir(folder_path):
+            try:
+                os.startfile(os.path.normpath(folder_path))
+            except OSError as exc:
+                update_logs(f"[!] Cannot open folder: {exc}")
+
+    def _on_folder_label_enter(_event=None):
+        if folder_path and os.path.isdir(folder_path):
+            selectedFolderLabel.configure(font=FONT_LINK_HOVER)
+
+    def _on_folder_label_leave(_event=None):
+        selectedFolderLabel.configure(font=DEFAULT_FONT)
 
     style = ttk.Style()
 
@@ -1703,7 +1773,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
         )
         style.map("Vertical.TScrollbar", background=[("active", th["surface_hover"])])
 
-        selectedFolderLabel.configure(bg=th["bg"], fg=th["accent"] if folder_path else th["muted"])
+        _update_selected_folder_label()
         logs_text.configure(bg=th["log_bg"], fg=th["fg"], insertbackground=th["accent"])
         for btn in list(RoundedButton._instances):
             btn.apply_theme(th)
@@ -1734,9 +1804,10 @@ try: # Handles Python errors to write them to a log file so they can be reported
         selectFolderButton.config(text=t("select_folder"))
         update_steam_lib_button_text()
         restoreGameButton.config(text=t("restore_backups"))
-        selectedFolderLabel.config(text=t("selected_folder", path=folder_path) if folder_path else t("no_folder"))
+        _update_selected_folder_label()
         step2Label.config(text=t("step2_label"))
         searchGameButton.config(text=t("search"))
+        cancelSearchButton.config(text=t("cancel"))
         step3Label.config(text=t("step3_label"))
         selectedCrackLabel.config(text=t("selected_crack"))
         UpdateSelectedCrackDisplay()
@@ -2003,7 +2074,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
             crackGameButton.config(state=tk.DISABLED)
             restoreGameButton.config(state=tk.NORMAL)
             update_logs(f"\n[Steam] {g['name']} ({g['appid']}) -> {folder_path}")
-            selectedFolderLabel.config(text=t("selected_folder", path=folder_path), fg=THEMES[current_theme_name()]["accent"])
+            _update_selected_folder_label()
             gameNameEntry.delete(0, tk.END)
             gameNameEntry.insert(0, str(g["appid"]))
             _close_lib()
@@ -2237,8 +2308,11 @@ try: # Handles Python errors to write them to a log file so they can be reported
     restoreGameButton = RoundedButton(folderActionsFrame, text=t("restore_backups"), command=RestoreGame, state=tk.DISABLED, padx=14, pady=6)
     restoreGameButton.grid(row=0, column=2, padx=4)
 
-    selectedFolderLabel = tk.Label(root, text=t("no_folder"), wraplength=700)
+    selectedFolderLabel = tk.Label(root, text=t("no_folder"), font=DEFAULT_FONT, wraplength=700)
     selectedFolderLabel.pack(pady=(2, 6), anchor="center")
+    selectedFolderLabel.bind("<Button-1>", _open_selected_folder)
+    selectedFolderLabel.bind("<Enter>", _on_folder_label_enter)
+    selectedFolderLabel.bind("<Leave>", _on_folder_label_leave)
 
     ttk.Separator(root, orient='horizontal').pack(fill="x", padx=24, pady=(2, 8))
 
@@ -2253,6 +2327,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     gameNameEntry.bind("<Return>", lambda event: search_game())
     searchGameButton = RoundedButton(frame4, text=t("search"), command=search_game, padx=14, pady=5)
     searchGameButton.grid(row=0, column=1, padx=(8, 0))
+    cancelSearchButton = RoundedButton(frame4, text=t("cancel"), command=cancel_search, state=tk.DISABLED, padx=12, pady=5)
 
     gameFoundStatus = ttk.Label(root, text="", style="Muted.TLabel")
     gameFoundStatus.pack(pady=(2, 6), anchor="center")
