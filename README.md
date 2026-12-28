@@ -2,9 +2,11 @@
 
 [![Release](https://img.shields.io/github/v/release/AleBenUni/SteamAutoCracker?label=Release&color=89b4fa)](https://github.com/AleBenUni/SteamAutoCracker/releases/latest)
 [![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011-cba6f7)](https://github.com/AleBenUni/SteamAutoCracker/releases/latest)
-[![License](https://img.shields.io/badge/License-GPLv3-a6e3a1)](LICENSE)
+[![License](https://img.shields.io/github/license/AleBenUni/SteamAutoCracker?color=a6e3a1)](LICENSE)
 
 Applicazione Windows per applicare e gestire emulatori Steam, sblocco DLC, rimozione SteamStub (`Steamless`) e backup/ripristino dei file di gioco.
+
+![SteamAutoCracker](assets/screenshot.png)
 
 ## Funzionalità principali
 - **Interfaccia Dark / Light e IT / EN** (`Dark` + `IT` predefiniti).
@@ -20,7 +22,7 @@ Applicazione Windows per applicare e gestire emulatori Steam, sblocco DLC, rimoz
 ## Avvio rapido
 1. Scarica `SteamAutoCracker.zip` dalla sezione [Releases](https://github.com/AleBenUni/SteamAutoCracker/releases/latest).
 2. Estrai tutto in una cartella a tua scelta.
-3. Avvia `steamAutoCracker.exe`.
+3. Avvia `SteamAutoCracker.exe`.
 
 *(Per l'aggiornamento di `Goldberg` tramite **Aggiorna API**, se Windows Defender blocca l'estrazione aggiungi un'esclusione sulla cartella dell'app).*
 
@@ -43,12 +45,12 @@ python -m pip install -r requirements.txt pyinstaller
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-Genera `steamAutoCracker.exe` nella root del progetto.
+Genera `SteamAutoCracker.exe` nella root del progetto.
 
 ## Uso da CLI
 ```powershell
-steamAutoCracker.exe --dir "D:\Games\NomeGioco" --appid 123456 --crack gameGoldberg
-steamAutoCracker.exe --dir "D:\Games\NomeGioco" --restore
+SteamAutoCracker.exe --dir "D:\Games\NomeGioco" --appid 123456 --crack gameGoldberg
+SteamAutoCracker.exe --dir "D:\Games\NomeGioco" --restore
 ```
 
 Opzioni:
@@ -63,6 +65,8 @@ Opzioni:
 SteamAutoCracker/
 ├── .github/
 │   └── workflows/               # Workflow CI e build/pubblicazione Release Windows
+├── assets/
+│   └── screenshot.png           # Screenshot dell'applicazione per il README
 ├── src/
 │   ├── steamAutoCracker.py      # Applicazione principale (GUI e CLI)
 │   ├── appIcon.ico              # Icona multi-risoluzione dell'app

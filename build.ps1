@@ -11,7 +11,7 @@ $Py = if (Test-Path (Join-Path $Root ".venv\Scripts\python.exe")) {
 
 & $Py -m PyInstaller `
     --noconfirm --clean --onefile --noconsole `
-    --name steamAutoCracker `
+    --name SteamAutoCracker `
     --icon (Join-Path $Src "appIcon.ico") `
     --version-file (Join-Path $Src "versionInfo.txt") `
     --add-data "$(Join-Path $Src 'appIcon.ico');." `
@@ -26,6 +26,6 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-Copy-Item -Force (Join-Path $Work "dist\steamAutoCracker.exe") (Join-Path $Root "steamAutoCracker.exe")
+Copy-Item -Force (Join-Path $Work "dist\SteamAutoCracker.exe") (Join-Path $Root "SteamAutoCracker.exe")
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $Work
-Write-Host "Build completed: $(Join-Path $Root 'steamAutoCracker.exe')"
+Write-Host "Build completed: $(Join-Path $Root 'SteamAutoCracker.exe')"

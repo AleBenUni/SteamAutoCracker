@@ -1,6 +1,6 @@
 # UTF-8
 #
-# PyInstaller version resource for steamAutoCracker.exe
+# PyInstaller version resource for SteamAutoCracker.exe
 VSVersionInfo(
   ffi=FixedFileInfo(
     filevers=(3, 1, 0, 0),
@@ -21,9 +21,9 @@ VSVersionInfo(
             StringStruct('CompanyName', 'Alessandro Benigni'),
             StringStruct('FileDescription', 'SteamAutoCracker'),
             StringStruct('FileVersion', '3.1.0.0'),
-            StringStruct('InternalName', 'steamAutoCracker'),
+            StringStruct('InternalName', 'SteamAutoCracker'),
             StringStruct('LegalCopyright', 'Copyright (C) 2026 Alessandro Benigni (GPL-3.0)'),
-            StringStruct('OriginalFilename', 'steamAutoCracker.exe'),
+            StringStruct('OriginalFilename', 'SteamAutoCracker.exe'),
             StringStruct('ProductName', 'SteamAutoCracker'),
             StringStruct('ProductVersion', '3.1.0'),
           ]
