@@ -12,6 +12,14 @@ SRC_DIR = os.path.join(ROOT_DIR, "src")
 if SRC_DIR not in sys.path:
     sys.path.insert(0, SRC_DIR)
 
+from sacLib import VERSION
+from sacLib.appUpdater import (
+    check_for_app_update,
+    is_newer_version,
+    is_valid_release_url,
+    parse_latest_release,
+    parse_version,
+)
 from sacLib.fileVersion import GetFileVersion
 from sacLib.i18n import STRINGS, THEMES
 from sacLib.steamHelpers import (
@@ -230,6 +238,113 @@ class TestFileVersion(unittest.TestCase):
                 f.write("no version info")
             with self.assertRaises(ValueError):
                 GetFileVersion(dummy)
+
+
+class TestAppUpdater(unittest.TestCase):
+    def test_version_constant_format(self):
+        self.assertRegex(VERSION, r"^\d+\.\d+\.\d+$")
+
+    def test_parse_version(self):
+        self.assertEqual(parse_version("v3.1.0"), (3, 1, 0))
+        self.assertEqual(parse_version("3.2.10"), (3, 2, 10))
+        self.assertEqual(parse_version(" V4.0 "), (4, 0))
+        self.assertIsNone(parse_version(""))
+        self.assertIsNone(parse_version("v3.1.0-beta.1"))
+        self.assertIsNone(parse_version("invalid"))
+        self.assertIsNone(parse_version(None))
+
+    def test_is_newer_version(self):
+        self.assertTrue(is_newer_version("v3.2.0", "3.1.0"))
+        self.assertTrue(is_newer_version("3.1.1", "3.1.0"))
+        self.assertTrue(is_newer_version("v3.10.0", "3.2.9"))
+        self.assertTrue(is_newer_version("4.0", "3.9.9"))
+        self.assertFalse(is_newer_version("v3.1.0", "3.1.0"))
+        self.assertFalse(is_newer_version("3.1", "3.1.0"))
+        self.assertFalse(is_newer_version("v3.0.9", "3.1.0"))
+        self.assertFalse(is_newer_version("v2.9.9", "3.1.0"))
+        self.assertFalse(is_newer_version("v3.2.0-rc1", "3.1.0"))
+        self.assertFalse(is_newer_version("bad", "3.1.0"))
+
+    def test_is_valid_release_url(self):
+        self.assertTrue(
+            is_valid_release_url("https://github.com/AleBenUni/SteamAutoCracker/releases/tag/v3.2.0")
+        )
+        self.assertFalse(
+            is_valid_release_url("http://github.com/AleBenUni/SteamAutoCracker/releases/tag/v3.2.0")
+        )
+        self.assertFalse(
+            is_valid_release_url("https://evil.com/AleBenUni/SteamAutoCracker/releases/tag/v3.2.0")
+        )
+        self.assertFalse(
+            is_valid_release_url("https://github.com.evil.com/releases/tag/v3.2.0")
+        )
+        self.assertFalse(
+            is_valid_release_url("https://user@github.com/AleBenUni/SteamAutoCracker/releases/tag/v3.2.0")
+        )
+        self.assertFalse(is_valid_release_url("https://github.com/"))
+        self.assertFalse(is_valid_release_url("https://github.com/repo with spaces"))
+        self.assertFalse(is_valid_release_url("javascript:alert(1)"))
+        self.assertFalse(is_valid_release_url(""))
+        self.assertFalse(is_valid_release_url(None))
+
+    def test_parse_latest_release(self):
+        valid_url = "https://github.com/AleBenUni/SteamAutoCracker/releases/tag/v3.2.0"
+
+        # Higher stable version -> accepted
+        res = parse_latest_release(
+            {"tag_name": "v3.2.0", "html_url": valid_url, "draft": False, "prerelease": False},
+            current_version="3.1.0",
+        )
+        self.assertEqual(res, {"version": "3.2.0", "tag": "v3.2.0", "url": valid_url})
+
+        # Draft -> ignored
+        self.assertIsNone(
+            parse_latest_release(
+                {"tag_name": "v3.2.0", "html_url": valid_url, "draft": True, "prerelease": False},
+                current_version="3.1.0",
+            )
+        )
+
+        # Prerelease -> ignored
+        self.assertIsNone(
+            parse_latest_release(
+                {"tag_name": "v3.2.0", "html_url": valid_url, "draft": False, "prerelease": True},
+                current_version="3.1.0",
+            )
+        )
+
+        # Equal version -> ignored
+        self.assertIsNone(
+            parse_latest_release(
+                {"tag_name": "v3.1.0", "html_url": valid_url, "draft": False, "prerelease": False},
+                current_version="3.1.0",
+            )
+        )
+
+        # Lower version -> ignored
+        self.assertIsNone(
+            parse_latest_release(
+                {"tag_name": "v3.0.0", "html_url": valid_url, "draft": False, "prerelease": False},
+                current_version="3.1.0",
+            )
+        )
+
+        # Invalid URL -> ignored
+        self.assertIsNone(
+            parse_latest_release(
+                {"tag_name": "v3.2.0", "html_url": "https://evil.example/v3.2.0", "draft": False, "prerelease": False},
+                current_version="3.1.0",
+            )
+        )
+
+        # Malformed payload -> ignored
+        self.assertIsNone(parse_latest_release(None, current_version="3.1.0"))
+        self.assertIsNone(parse_latest_release(["not-a-dict"], current_version="3.1.0"))
+        self.assertIsNone(parse_latest_release({}, current_version="3.1.0"))
+
+    def test_check_for_app_update_handles_network_errors(self):
+        with mock.patch("sacLib.appUpdater.requests.get", side_effect=OSError("offline")):
+            self.assertIsNone(check_for_app_update("3.1.0"))
 
 
 if __name__ == "__main__":

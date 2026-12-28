@@ -8,6 +8,8 @@ import threading
 import zipfile
 import requests
 
+from . import VERSION
+
 _TLS = threading.local()
 
 COMPONENTS = {
@@ -33,7 +35,7 @@ def _get_session() -> requests.Session:
     s = getattr(_TLS, "session", None)
     if s is None:
         s = requests.Session()
-        s.headers.update({"User-Agent": "SteamAutoCracker-Updater/3.0.0"})
+        s.headers.update({"User-Agent": f"SteamAutoCracker-Updater/{VERSION}"})
         _TLS.session = s
     return s
 

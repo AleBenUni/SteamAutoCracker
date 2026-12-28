@@ -1,6 +1,5 @@
 import traceback
-
-VERSION = "3.0.0"
+from sacLib import VERSION
 
 try: # Handles Python errors to write them to a log file so they can be reported and fixed more easily.
     import tkinter as tk
@@ -20,7 +19,9 @@ try: # Handles Python errors to write them to a log file so they can be reported
     import subprocess
     import sys
     import threading
+    import webbrowser
     from urllib.parse import quote
+    from sacLib.appUpdater import check_for_app_update, is_valid_release_url
     from sacLib.fileVersion import GetFileVersion
     from sacLib.steamHelpers import discover_steam_games, has_steamstub_section, is_ignored_exe
     from sacLib.i18n import STRINGS, THEMES
@@ -47,6 +48,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     _IS_BUSY = False
     _UPDATER_BUSY = False
     _last_unpacked_exes = []
+    _available_app_update = None
 
     def _get_http_session() -> requests.Session:
         s = getattr(_TLS, "session", None)
@@ -1796,6 +1798,8 @@ try: # Handles Python errors to write them to a log file so they can be reported
     def apply_language():
         root.title(t("app_title", version=VERSION))
         titleLabel.config(text=t("app_title", version=VERSION))
+        if _available_app_update:
+            updateBadgeBtn.config(text=t("update_available", version=_available_app_update["version"]))
         settingsBtn.config(text=t("settings"))
         updateApisBtn.config(text=t("update_apis"))
         themeToggleBtn.config(text=t("theme_dark") if current_theme_name() == "dark" else t("theme_light"))
@@ -2282,6 +2286,36 @@ try: # Handles Python errors to write them to a log file so they can be reported
     titleLabel = ttk.Label(root, text=t("app_title", version=VERSION), font=FONT2, style="Title.TLabel")
     titleLabel.pack(pady=(12, 4), anchor="center")
 
+    def _open_app_update_url():
+        if not _available_app_update:
+            return
+        url = _available_app_update.get("url", "")
+        if is_valid_release_url(url):
+            webbrowser.open(url)
+
+    updateBadgeBtn = RoundedButton(
+        root,
+        text="",
+        accent=True,
+        command=_open_app_update_url,
+        padx=12,
+        pady=3,
+    )
+
+    def _check_app_updates_async():
+        def _worker():
+            info = check_for_app_update(VERSION)
+            if not info:
+                return
+            def _show():
+                global _available_app_update
+                _available_app_update = info
+                updateBadgeBtn.config(text=t("update_available", version=info["version"]))
+                if not updateBadgeBtn.winfo_ismapped():
+                    updateBadgeBtn.pack(before=topBarFrame, pady=(0, 6), anchor="center")
+            ui_call(_show)
+        threading.Thread(target=_worker, daemon=True).start()
+
     topBarFrame = ttk.Frame(root)
     topBarFrame.pack(pady=(2, 10), anchor="center")
     themeToggleBtn = RoundedButton(topBarFrame, text=t("theme_dark"), command=toggle_theme, padx=12, pady=5)
@@ -2384,6 +2418,7 @@ try: # Handles Python errors to write them to a log file so they can be reported
     refresh_steam_library()
     apply_theme(current_theme_name())
     apply_language()
+    _check_app_updates_async()
     root.update_idletasks()
     _rw = root.winfo_reqwidth()
     _rh = root.winfo_reqheight()

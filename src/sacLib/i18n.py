@@ -36,6 +36,7 @@ THEMES = {
 STRINGS = {
     "it": {
         "app_title": "SteamAutoCracker GUI v{version}",
+        "update_available": "Nuova versione disponibile: v{version} ↗",
         "settings": "Impostazioni",
         "update_apis": "Aggiorna API",
         "update_apis_title": "Aggiorna Emulatori & Tool",
@@ -123,6 +124,7 @@ STRINGS = {
     },
     "en": {
         "app_title": "SteamAutoCracker GUI v{version}",
+        "update_available": "Update available: v{version} ↗",
         "settings": "Settings",
         "update_apis": "Update APIs",
         "update_apis_title": "Update Emulators & Tools",
